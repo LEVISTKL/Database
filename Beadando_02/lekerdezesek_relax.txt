@@ -1,0 +1,67 @@
+
+-- Az Unreal Engine-nel készült játékok azonosítója és címe.
+π GameID, Title (
+  σ Engine = 'Unreal Engine' (Game)
+)
+
+
+-- A 2020. január 1. óta felvett dolgozók, akiknek a fizetése 500 000 felett van.
+π EmployeeID, Name, Salary (
+  σ HireDate >= date('2020-01-01') ∧ Salary > 500000 (Employee)
+)
+
+
+-- A PC-n megjelent játékok.
+π GameID, Title (
+  σ PlatformName = 'PC' (Game ⨝ GamePlatform ⨝ Platform)
+)
+
+
+
+-- Minden játék a kiadója nevével és annak a projektnek a nevével, amelyből készült.
+ρ PublisherName←Publisher.Name, ProjectName←Project.Name (
+  π Game.GameID, Game.Title, Publisher.Name, Project.Name (
+    ( (Game) ⨝ Game.PublisherID = Publisher.PublisherID (Publisher) )
+    ⨝ Game.ProjectID = Project.ProjectID (Project)
+  )
+)
+
+
+-- Azok a dolgozók, akik olyan projekten dolgoztak, amelyből RPG műfajú játék lett.
+π EmployeeID, Name (
+  σ Genre = 'RPG' (Employee ⨝ WorksOn ⨝ Game ⨝ GameGenre)
+)
+
+
+-- Platformonként hány játék jelent meg; a játék nélküli platformok is (0-val).
+γ PlatformID, PlatformName; count(GameID)→GameCount (
+  Platform ⟕ GamePlatform
+)
+
+
+-- A legalább 3 játékot kiadó kiadók, a kiadott játékok száma szerint csökkenő sorrendben.
+τ GameCount desc (
+  σ GameCount >= 3 (
+    γ PublisherID, Name; count(GameID)→GameCount (Publisher ⨝ Game)
+  )
+)
+
+
+-- Azok a dolgozók, akik egyetlen projekten sem dolgoznak.
+( π EmployeeID, Name (Employee) )
+-
+( π EmployeeID, Name (Employee ⨝ WorksOn) )
+
+
+-- A legmagasabb fizetésű dolgozók. Holtverseny esetén mindegyik.
+( π EmployeeID, Name, Salary (Employee) )
+-
+( π Employee.EmployeeID, Employee.Name, Employee.Salary (
+    (Employee) ⨝ Employee.Salary < E2.Salary (ρ E2 (Employee))
+) )
+
+
+-- Azok a játékok, amelyek az összes platformon megjelentek.
+π GameID, Title (
+  ( (GamePlatform) ÷ (π PlatformID (Platform)) ) ⨝ Game
+)
